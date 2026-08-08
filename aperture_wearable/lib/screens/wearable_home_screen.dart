@@ -1,0 +1,78 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../models/user_profile.dart';
+import '../providers/wearable_app_provider.dart';
+import '../theme/wear_theme.dart';
+import 'wearable_profile_screen.dart';
+import 'wearable_qr_screen.dart';
+import 'wearable_sensors_screen.dart';
+
+enum _WearableView { profile, sensors, qr }
+
+class WearableHomeScreen extends StatefulWidget {
+  const WearableHomeScreen({super.key});
+
+  @override
+  State<WearableHomeScreen> createState() => _WearableHomeScreenState();
+}
+
+class _WearableHomeScreenState extends State<WearableHomeScreen> {
+  _WearableView _activeView = _WearableView.profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<WearableAppProvider>();
+    final fallbackUser = const UserProfile(
+      fullName: 'Cargando',
+      username: '@...',
+      avatarUrl: '',
+      followers: 0,
+      likes: 0,
+      profileUrl: 'https://aperture.app/u/unknown',
+    );
+
+    final user = provider.connectedUser ?? fallbackUser;
+
+    Widget activeScreen;
+    switch (_activeView) {
+      case _WearableView.profile:
+        activeScreen = WearableProfileScreen(
+          user: user,
+          isLoadingUser: provider.isUserLoading,
+          onOpenSensors: () => setState(() => _activeView = _WearableView.sensors),
+          onOpenQr: () => setState(() => _activeView = _WearableView.qr),
+        );
+      case _WearableView.sensors:
+        activeScreen = WearableSensorsScreen(
+          metrics: provider.metrics,
+          isSampling: provider.isSampling,
+          isBleReady: provider.isBleReady,
+          onBack: () => setState(() => _activeView = _WearableView.profile),
+          onToggleSampling: provider.toggleSampling,
+        );
+      case _WearableView.qr:
+        activeScreen = WearableQrScreen(
+          user: user,
+          onBack: () => setState(() => _activeView = _WearableView.profile),
+        );
+    }
+
+    return Scaffold(
+      backgroundColor: WearTheme.darkBackground,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 390, maxHeight: 390),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 230),
+              switchInCurve: Curves.easeOut,
+              switchOutCurve: Curves.easeIn,
+              child: activeScreen,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
