@@ -60,7 +60,7 @@ class ApiClient {
     } on FormatException {
       throw ApiException('Unexpected response format from server');
     } catch (_) {
-      throw ApiException('Connection error. Check network/API availability.');
+      throw ApiException('Connection error. Check network availability.');
     }
   }
 

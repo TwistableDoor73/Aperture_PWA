@@ -36,4 +36,14 @@ class ApiConfig {
     'BLE_SERVICE_UUID',
     defaultValue: '0000fa00-0000-1000-8000-00805f9b34fb',
   );
+
+  static const String wearableBridgeMetricsUrl = String.fromEnvironment(
+    'WEARABLE_BRIDGE_METRICS_URL',
+    defaultValue: 'http://10.0.2.2:8787/metrics',
+  );
+
+  static const String wearableBridgeProfileUrl = String.fromEnvironment(
+    'WEARABLE_BRIDGE_PROFILE_URL',
+    defaultValue: 'http://10.0.2.2:8787/profile',
+  );
 }

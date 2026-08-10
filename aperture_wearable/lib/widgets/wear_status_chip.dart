@@ -17,16 +17,16 @@ class WearStatusChip extends StatelessWidget {
     final color = active ? activeColor : Colors.grey.shade600;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: color.withValues(alpha: 0.7)),
       ),
       child: Text(
         '$label ${active ? 'ON' : 'OFF'}',
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 10,
           color: Colors.white,
           fontWeight: FontWeight.w600,
         ),

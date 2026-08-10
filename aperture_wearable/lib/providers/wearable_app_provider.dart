@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../models/sensor_metrics.dart';
 import '../models/user_profile.dart';
 import '../services/ble_gatt_service.dart';
+import '../services/emulator_metrics_bridge_service.dart';
 import '../services/sensor_simulation_service.dart';
 import '../services/user_profile_service.dart';
 
@@ -16,14 +17,22 @@ class WearableAppProvider extends ChangeNotifier {
   })  : _userProfileService = userProfileService ?? MockMobileSyncUserProfileService(),
         _sensorSimulationService = sensorSimulationService ?? SensorSimulationService(),
         _bleGattService = bleGattService ?? MethodChannelBleGattService() {
+    unawaited(_emulatorBridgeService.start());
+    unawaited(_initializeBle());
+    _profileSyncSubscription = _emulatorBridgeService.profileStream.listen((profile) {
+      _connectedUser = profile;
+      notifyListeners();
+    });
     _bootstrap();
   }
 
   final UserProfileService _userProfileService;
   final SensorSimulationService _sensorSimulationService;
   final BleGattService _bleGattService;
+  final EmulatorMetricsBridgeService _emulatorBridgeService = EmulatorMetricsBridgeService();
 
   StreamSubscription<SensorMetrics>? _metricsSubscription;
+  StreamSubscription<UserProfile>? _profileSyncSubscription;
 
   UserProfile? _connectedUser;
   SensorMetrics _metrics = SensorMetrics.initial();
@@ -37,11 +46,18 @@ class WearableAppProvider extends ChangeNotifier {
   bool get isSampling => _isSampling;
   bool get isBleReady => _isBleReady;
 
+  Future<void> _initializeBle() async {
+    await _emulatorBridgeService.start();
+    _isBleReady = await _bleGattService.start();
+    notifyListeners();
+  }
+
   Future<void> _bootstrap() async {
     try {
       _connectedUser = await _userProfileService.getConnectedUser();
+      _connectedUser = _emulatorBridgeService.syncedProfile ?? _connectedUser;
     } catch (_) {
-      _connectedUser = null;
+      _connectedUser = _emulatorBridgeService.syncedProfile;
     } finally {
       _isUserLoading = false;
       notifyListeners();
@@ -61,7 +77,10 @@ class WearableAppProvider extends ChangeNotifier {
       return;
     }
 
-    _isBleReady = await _bleGattService.start();
+    await _emulatorBridgeService.start();
+    if (!_isBleReady) {
+      _isBleReady = await _bleGattService.start();
+    }
     _isSampling = true;
 
     await _metricsSubscription?.cancel();
@@ -81,13 +100,12 @@ class WearableAppProvider extends ChangeNotifier {
     _metricsSubscription = null;
 
     _isSampling = false;
-    await _bleGattService.stop();
-    _isBleReady = false;
     notifyListeners();
   }
 
   void _onMetricsTick(SensorMetrics nextMetrics) {
     _metrics = nextMetrics;
+    _emulatorBridgeService.publish(nextMetrics);
     if (_isBleReady) {
       unawaited(_bleGattService.publishMetrics(nextMetrics));
     }
@@ -98,7 +116,9 @@ class WearableAppProvider extends ChangeNotifier {
   void dispose() {
     _sensorSimulationService.stop();
     unawaited(_metricsSubscription?.cancel());
+    unawaited(_profileSyncSubscription?.cancel());
     unawaited(_bleGattService.stop());
+    unawaited(_emulatorBridgeService.dispose());
     _sensorSimulationService.dispose();
     super.dispose();
   }

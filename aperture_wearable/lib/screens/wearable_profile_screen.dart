@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../models/user_profile.dart';
 import '../theme/wear_theme.dart';
@@ -11,13 +10,11 @@ class WearableProfileScreen extends StatelessWidget {
     required this.user,
     required this.isLoadingUser,
     required this.onOpenSensors,
-    required this.onOpenQr,
   });
 
   final UserProfile user;
   final bool isLoadingUser;
   final VoidCallback onOpenSensors;
-  final VoidCallback onOpenQr;
 
   @override
   Widget build(BuildContext context) {
@@ -26,8 +23,8 @@ class WearableProfileScreen extends StatelessWidget {
 
     return Container(
       key: const ValueKey('profile-screen'),
-      margin: const EdgeInsets.all(6),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      margin: const EdgeInsets.all(4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: const BoxDecoration(
         color: WearTheme.cardSurface,
         shape: BoxShape.circle,
@@ -35,29 +32,29 @@ class WearableProfileScreen extends StatelessWidget {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: SizedBox(
-          width: 336,
+          width: 300,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 'Aperture',
                 style: GoogleFonts.inter(
-                  fontSize: 28,
+                  fontSize: 22,
                   fontWeight: FontWeight.w900,
                   color: WearTheme.polarWhite,
                   letterSpacing: 0.2,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               CircleAvatar(
-                radius: 56,
+                radius: 45,
                 backgroundImage: user.avatarUrl.isNotEmpty ? NetworkImage(user.avatarUrl) : null,
                 backgroundColor: WearTheme.softSurface,
                 child: user.avatarUrl.isEmpty
-                    ? const Icon(Icons.person, color: WearTheme.softGray, size: 36)
+                    ? const Icon(Icons.person, color: WearTheme.softGray, size: 30)
                     : null,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Column(
                 children: [
                   if (isLoadingUser)
@@ -72,7 +69,7 @@ class WearableProfileScreen extends StatelessWidget {
                   Text(
                     user.fullName,
                     style: GoogleFonts.inter(
-                      fontSize: 12,
+                      fontSize: 11,
                       color: WearTheme.softGray,
                       fontWeight: FontWeight.w600,
                     ),
@@ -80,7 +77,7 @@ class WearableProfileScreen extends StatelessWidget {
                   Text(
                     user.username,
                     style: GoogleFonts.inter(
-                      fontSize: 24,
+                      fontSize: 20,
                       color: WearTheme.polarWhite,
                       fontWeight: FontWeight.w800,
                     ),
@@ -96,7 +93,7 @@ class WearableProfileScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -116,45 +113,10 @@ class WearableProfileScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _RoundActionButton(
-                      onPressed: onOpenSensors,
-                      icon: Icons.photo_camera_outlined,
-                      semantic: 'Abrir sensores',
-                    ),
-                    const SizedBox(width: 10),
-                    GestureDetector(
-                      onTap: onOpenQr,
-                      child: Container(
-                        height: 44,
-                        width: 44,
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: WearTheme.softSurface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.white24),
-                        ),
-                        child: QrImageView(
-                          data: user.profileUrl,
-                          version: QrVersions.auto,
-                          backgroundColor: Colors.white,
-                          eyeStyle: const QrEyeStyle(
-                            eyeShape: QrEyeShape.square,
-                            color: Colors.black,
-                          ),
-                          dataModuleStyle: const QrDataModuleStyle(
-                            dataModuleShape: QrDataModuleShape.square,
-                            color: Colors.black,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              _RoundActionButton(
+                onPressed: onOpenSensors,
+                icon: Icons.photo_camera_outlined,
+                semantic: 'Abrir sensores',
               ),
             ],
           ),
@@ -190,17 +152,17 @@ class _StatPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
         color: WearTheme.softSurface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.white12),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: iconColor, size: 18),
-          const SizedBox(width: 6),
+          Icon(icon, color: iconColor, size: 16),
+          const SizedBox(width: 5),
           Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -209,7 +171,7 @@ class _StatPill extends StatelessWidget {
                 label,
                 style: GoogleFonts.inter(
                   color: WearTheme.softGray,
-                  fontSize: 10,
+                  fontSize: 9,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -217,7 +179,7 @@ class _StatPill extends StatelessWidget {
                 value,
                 style: GoogleFonts.inter(
                   color: WearTheme.polarWhite,
-                  fontSize: 14,
+                  fontSize: 12,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -246,16 +208,16 @@ class _RoundActionButton extends StatelessWidget {
       label: semantic,
       button: true,
       child: Container(
-        width: 48,
-        height: 48,
+        width: 44,
+        height: 44,
         decoration: BoxDecoration(
           color: WearTheme.softSurface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: Colors.white24),
         ),
         child: IconButton(
           onPressed: onPressed,
-          icon: Icon(icon, color: Colors.white, size: 26),
+          icon: Icon(icon, color: Colors.white, size: 22),
           padding: EdgeInsets.zero,
         ),
       ),

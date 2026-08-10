@@ -22,22 +22,22 @@ class MetricTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
       decoration: BoxDecoration(
         color: WearTheme.softSurface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
-          Icon(icon, color: color, size: 20),
-          const SizedBox(width: 10),
+          Icon(icon, color: color, size: 17),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               title,
               style: const TextStyle(
                 color: WearTheme.softGray,
-                fontSize: 12,
+                fontSize: 11,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -46,7 +46,7 @@ class MetricTile extends StatelessWidget {
             '$value $unit',
             style: const TextStyle(
               color: WearTheme.polarWhite,
-              fontSize: 15,
+              fontSize: 13,
               fontWeight: FontWeight.w800,
             ),
           ),

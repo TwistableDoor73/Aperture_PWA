@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/api_config.dart';
 import '../models/activity_metrics.dart';
@@ -26,6 +28,9 @@ class BleService {
   StreamSubscription<List<ScanResult>>? _scanSub;
   final List<StreamSubscription<dynamic>> _notifySubs = [];
   StreamSubscription<BluetoothConnectionState>? _connectionSub;
+  Timer? _bridgePollTimer;
+  Timer? _profileSyncTimer;
+  bool _usingEmulatorBridge = false;
 
   final Map<String, String> _characteristicMetricBinding = {};
   ActivityMetrics _latest = const ActivityMetrics();
@@ -41,16 +46,23 @@ class BleService {
     try {
       final adapterState = await FlutterBluePlus.adapterState.first;
       if (adapterState != BluetoothAdapterState.on) {
-        _controller.add(const BleUpdate(state: BleConnectionStateUi.error, error: 'Bluetooth disabled'));
-        _isRunning = false;
-        return;
+        final fallbackOk = await _startEmulatorBridgeFallback();
+        if (!fallbackOk) {
+          _controller.add(const BleUpdate(state: BleConnectionStateUi.error, error: 'Bluetooth disabled'));
+          _isRunning = false;
+          return;
+        }
       }
 
       _controller.add(const BleUpdate(state: BleConnectionStateUi.searching));
+      unawaited(_syncUserProfileToWearable());
       await _scanAndConnect();
     } catch (e) {
-      _controller.add(BleUpdate(state: BleConnectionStateUi.error, error: e.toString()));
-      _isRunning = false;
+      final fallbackOk = await _startEmulatorBridgeFallback();
+      if (!fallbackOk) {
+        _controller.add(BleUpdate(state: BleConnectionStateUi.error, error: e.toString()));
+        _isRunning = false;
+      }
     }
   }
 
@@ -61,6 +73,12 @@ class BleService {
 
   Future<void> stop() async {
     _isRunning = false;
+    _bridgePollTimer?.cancel();
+    _bridgePollTimer = null;
+    _profileSyncTimer?.cancel();
+    _profileSyncTimer = null;
+    _usingEmulatorBridge = false;
+
     await FlutterBluePlus.stopScan();
     await _scanSub?.cancel();
     await _connectionSub?.cancel();
@@ -76,7 +94,9 @@ class BleService {
 
   Future<void> _scanAndConnect() async {
     final target = Guid(ApiConfig.bleServiceUuid);
+    final completer = Completer<BluetoothDevice>();
 
+    await _scanSub?.cancel();
     await FlutterBluePlus.startScan(
       withServices: [target],
       timeout: const Duration(seconds: 10),
@@ -85,14 +105,38 @@ class BleService {
     _scanSub = FlutterBluePlus.scanResults.listen((results) async {
       for (final result in results) {
         if (_matchesService(result, target)) {
-          await FlutterBluePlus.stopScan();
-          await _connect(result.device);
+          if (!completer.isCompleted) {
+            completer.complete(result.device);
+          }
           return;
         }
       }
     }, onError: (Object e) {
-      _controller.add(BleUpdate(state: BleConnectionStateUi.error, error: e.toString()));
+      if (!completer.isCompleted) {
+        completer.completeError(e);
+      }
     });
+
+    try {
+      final device = await completer.future.timeout(const Duration(seconds: 12));
+      await FlutterBluePlus.stopScan();
+      await _scanSub?.cancel();
+      _scanSub = null;
+      await _connect(device);
+    } catch (_) {
+      await FlutterBluePlus.stopScan();
+      await _scanSub?.cancel();
+      _scanSub = null;
+
+      final fallbackOk = await _startEmulatorBridgeFallback();
+      if (!fallbackOk) {
+        _controller.add(const BleUpdate(
+          state: BleConnectionStateUi.error,
+          error: 'BLE scan timeout and emulator bridge unavailable',
+        ));
+        _isRunning = false;
+      }
+    }
   }
 
   bool _matchesService(ScanResult result, Guid target) {
@@ -101,6 +145,10 @@ class BleService {
   }
 
   Future<void> _connect(BluetoothDevice device) async {
+    _usingEmulatorBridge = false;
+    _bridgePollTimer?.cancel();
+    _bridgePollTimer = null;
+
     _device = device;
 
     await _connectionSub?.cancel();
@@ -117,6 +165,9 @@ class BleService {
     });
 
     await device.connect(timeout: const Duration(seconds: 12));
+    unawaited(_syncUserProfileToWearable());
+    _startPeriodicProfileSync();
+
     final services = await device.discoverServices();
 
     for (final service in services) {
@@ -129,6 +180,175 @@ class BleService {
           _notifySubs.add(sub);
         }
       }
+    }
+  }
+
+  Future<bool> _startEmulatorBridgeFallback() async {
+    if (_usingEmulatorBridge) {
+      return true;
+    }
+
+    final fetched = await _pullFromBridge();
+    if (!fetched) {
+      return false;
+    }
+
+    _usingEmulatorBridge = true;
+    _controller.add(const BleUpdate(state: BleConnectionStateUi.connected));
+
+    _bridgePollTimer?.cancel();
+    _bridgePollTimer = Timer.periodic(const Duration(seconds: 1), (_) async {
+      if (!_isRunning) {
+        return;
+      }
+      final ok = await _pullFromBridge();
+      if (!ok) {
+        _controller.add(const BleUpdate(
+          state: BleConnectionStateUi.disconnected,
+          error: 'Emulator bridge disconnected',
+        ));
+      }
+    });
+
+    _startPeriodicProfileSync();
+
+    return true;
+  }
+
+  void _startPeriodicProfileSync() {
+    _profileSyncTimer?.cancel();
+    _profileSyncTimer = Timer.periodic(const Duration(seconds: 8), (_) {
+      if (!_isRunning) {
+        return;
+      }
+      unawaited(_syncUserProfileToWearable());
+    });
+  }
+
+  Future<void> _syncUserProfileToWearable() async {
+    try {
+      final profilePayload = await _buildProfilePayload();
+      if (profilePayload == null) {
+        return;
+      }
+
+      final uri = Uri.parse(ApiConfig.wearableBridgeProfileUrl);
+      await http.post(
+        uri,
+        headers: <String, String>{
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode(profilePayload),
+      ).timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // Profile sync is best-effort; transport updates keep running.
+    }
+  }
+
+  Future<Map<String, dynamic>?> _buildProfilePayload() async {
+    final prefs = await SharedPreferences.getInstance();
+    final rawUser = prefs.getString('auth_user');
+    if (rawUser == null || rawUser.isEmpty) {
+      return null;
+    }
+
+    final dynamic decoded = jsonDecode(rawUser);
+    if (decoded is! Map<String, dynamic>) {
+      return null;
+    }
+
+    final username = decoded['username']?.toString() ?? '';
+    if (username.isEmpty) {
+      return null;
+    }
+
+    final name = decoded['name']?.toString() ?? username;
+    final followers = (decoded['followers_count'] as num?)?.toInt() ?? 0;
+    final avatarRaw = decoded['avatar']?.toString() ?? '';
+    final avatarUrl = _toMediaUrl(avatarRaw);
+    final likes = await _fetchLikes(username, prefs.getString('auth_token'));
+
+    return <String, dynamic>{
+      'fullName': name,
+      'username': username,
+      'avatarUrl': avatarUrl,
+      'followers': followers,
+      'likes': likes,
+      'profileUrl': 'https://aperture.app/u/$username',
+    };
+  }
+
+  Future<int> _fetchLikes(String username, String? token) async {
+    try {
+      final uri = Uri.parse('${ApiConfig.apiBaseUrl}/posts')
+          .replace(queryParameters: <String, String>{'username': username});
+
+      final response = await http.get(
+        uri,
+        headers: <String, String>{
+          'Accept': 'application/json',
+          if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 4));
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return 0;
+      }
+
+      final dynamic list = jsonDecode(response.body);
+      if (list is! List) {
+        return 0;
+      }
+
+      return list.whereType<Map<String, dynamic>>().fold<int>(0, (sum, post) {
+        return sum + ((post['likes_count'] as num?)?.toInt() ?? 0);
+      });
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  String _toMediaUrl(String rawPath) {
+    if (rawPath.isEmpty) {
+      return '';
+    }
+
+    if (rawPath.startsWith('http://') || rawPath.startsWith('https://')) {
+      return rawPath;
+    }
+
+    final normalized = rawPath
+        .replaceAll('\\\\', '/')
+        .replaceAll(RegExp(r'^/+'), '')
+        .replaceAll(RegExp(r'^(storage|public)/'), '');
+
+    return '${ApiConfig.storageBaseUrl}/api/media/$normalized';
+  }
+
+  Future<bool> _pullFromBridge() async {
+    try {
+      final uri = Uri.parse(ApiConfig.wearableBridgeMetricsUrl);
+      final response = await http.get(uri).timeout(const Duration(seconds: 3));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return false;
+      }
+
+      final json = jsonDecode(response.body);
+      if (json is! Map<String, dynamic>) {
+        return false;
+      }
+
+      _latest = _latest.copyWith(
+        lux: (json['lux'] as num?)?.toDouble(),
+        temperature: (json['temperature'] as num?)?.toDouble(),
+        steps: (json['steps'] as num?)?.toInt(),
+      );
+
+      _controller.add(BleUpdate(metrics: _latest));
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 

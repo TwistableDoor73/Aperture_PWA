@@ -5,10 +5,9 @@ import '../models/user_profile.dart';
 import '../providers/wearable_app_provider.dart';
 import '../theme/wear_theme.dart';
 import 'wearable_profile_screen.dart';
-import 'wearable_qr_screen.dart';
 import 'wearable_sensors_screen.dart';
 
-enum _WearableView { profile, sensors, qr }
+enum _WearableView { profile, sensors }
 
 class WearableHomeScreen extends StatefulWidget {
   const WearableHomeScreen({super.key});
@@ -41,7 +40,6 @@ class _WearableHomeScreenState extends State<WearableHomeScreen> {
           user: user,
           isLoadingUser: provider.isUserLoading,
           onOpenSensors: () => setState(() => _activeView = _WearableView.sensors),
-          onOpenQr: () => setState(() => _activeView = _WearableView.qr),
         );
       case _WearableView.sensors:
         activeScreen = WearableSensorsScreen(
@@ -51,26 +49,39 @@ class _WearableHomeScreenState extends State<WearableHomeScreen> {
           onBack: () => setState(() => _activeView = _WearableView.profile),
           onToggleSampling: provider.toggleSampling,
         );
-      case _WearableView.qr:
-        activeScreen = WearableQrScreen(
-          user: user,
-          onBack: () => setState(() => _activeView = _WearableView.profile),
-        );
     }
 
     return Scaffold(
       backgroundColor: WearTheme.darkBackground,
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390, maxHeight: 390),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 230),
-              switchInCurve: Curves.easeOut,
-              switchOutCurve: Curves.easeIn,
-              child: activeScreen,
-            ),
-          ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final side = constraints.biggest.shortestSide;
+
+            return Center(
+              child: SizedBox(
+                width: side,
+                height: side,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: WearTheme.cardSurface,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 230),
+                      switchInCurve: Curves.easeOut,
+                      switchOutCurve: Curves.easeIn,
+                      child: activeScreen,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ),
     );

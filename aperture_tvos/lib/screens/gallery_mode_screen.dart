@@ -143,7 +143,7 @@ class _GalleryModeScreenState extends State<GalleryModeScreen> {
                           ),
                         ),
                         Text(
-                          'Aperture PWA • Modo Galería Infinita',
+                          'Aperture',
                           style: GoogleFonts.inter(
                             fontSize: 20.0,
                             color: AppTheme.softAsh,

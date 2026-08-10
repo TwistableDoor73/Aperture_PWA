@@ -92,8 +92,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         _buildShowcaseCard(
                           'assets/login/Login_T.png',
-                          width: 440,
-                          height: 620,
+                          width: 800,
+                          height: 900,
                         ),
                       ],
                     ),
@@ -288,30 +288,17 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildShowcaseCard(String imageAsset, {required double width, required double height}) {
-    return Container(
+    return SizedBox(
       width: width,
       height: height,
-      decoration: BoxDecoration(
-        color: AppTheme.slateGray,
-        borderRadius: BorderRadius.circular(16.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.5),
-            blurRadius: 16.0,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16.0),
-        child: Image.asset(
-          imageAsset,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => Container(
-            color: AppTheme.slateGray,
-            child: const Center(
-              child: Icon(Icons.camera_alt, color: AppTheme.softAsh, size: 48),
-            ),
+      child: Image.asset(
+        imageAsset,
+        fit: BoxFit.contain,
+        alignment: Alignment.center,
+        errorBuilder: (context, error, stackTrace) => Container(
+          color: Colors.transparent,
+          child: const Center(
+            child: Icon(Icons.camera_alt, color: AppTheme.softAsh, size: 48),
           ),
         ),
       ),

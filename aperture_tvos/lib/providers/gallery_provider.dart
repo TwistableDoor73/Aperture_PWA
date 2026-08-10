@@ -5,22 +5,29 @@ import 'package:http/http.dart' as http;
 import '../models/photo_item.dart';
 
 class GalleryProvider extends ChangeNotifier {
+  static const String _apiOverride = String.fromEnvironment('API_BASE_URL');
+  static const String _storageOverride = String.fromEnvironment('STORAGE_BASE_URL');
+
   static String get baseUrl {
     final host = _apiHost;
     return '$host/api';
   }
 
   static String get storageUrl {
-    final host = _apiHost;
+    final host = _storageHost;
     return '$host/storage';
   }
 
   static String get mediaApiUrl {
-    final host = _apiHost;
+    final host = _storageHost;
     return '$host/api/media';
   }
 
   static String get _apiHost {
+    if (_apiOverride.isNotEmpty) {
+      return _apiOverride;
+    }
+
     if (kIsWeb) {
       return 'http://localhost:8000';
     }
@@ -30,6 +37,13 @@ class GalleryProvider extends ChangeNotifier {
     }
 
     return 'http://127.0.0.1:8000';
+  }
+
+  static String get _storageHost {
+    if (_storageOverride.isNotEmpty) {
+      return _storageOverride;
+    }
+    return _apiHost;
   }
 
   static const List<String> projectPostImages = [

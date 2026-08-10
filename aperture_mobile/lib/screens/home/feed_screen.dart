@@ -26,7 +26,7 @@ class _FeedScreenState extends State<FeedScreen> {
     final provider = context.watch<FeedProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('APERTURE Feed')),
+      appBar: AppBar(title: const Text('APERTURE')),
       body: RefreshIndicator(
         onRefresh: provider.fetchFeed,
         child: Builder(

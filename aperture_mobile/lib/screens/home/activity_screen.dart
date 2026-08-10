@@ -41,7 +41,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Wearable Metrics')),
+      appBar: AppBar(title: const Text('Photoshoot Mode')),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
         child: Column(
