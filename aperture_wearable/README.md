@@ -5,7 +5,7 @@ Aplicacion Flutter para Wear OS dentro del ecosistema Aperture.
 ## Funcionalidades implementadas
 
 - Pantalla principal con diseno del mockup: logo, avatar, nombre, username, likes y followers.
-- QR de perfil del usuario conectado (pantalla dedicada).
+- QR dinamico del perfil del usuario conectado, que apunta a `https://aperture-taupe.vercel.app/<username>`.
 - Boton de camara para abrir pantalla de sensores.
 - Simulacion de sensores en tiempo real (1 actualizacion por segundo):
 	- Lux (20-1200)

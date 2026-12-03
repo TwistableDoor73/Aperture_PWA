@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 class ApiConfig {
   ApiConfig._();
 
+  static const String profileBaseUrl = 'https://aperture-taupe.vercel.app';
+
   static const String _apiOverride = String.fromEnvironment('API_BASE_URL');
   static const String _storageOverride = String.fromEnvironment('STORAGE_BASE_URL');
 
@@ -14,6 +16,9 @@ class ApiConfig {
   );
 
   static const String authToken = String.fromEnvironment('WEAR_AUTH_TOKEN');
+
+  static String profileUrlFor(String username) =>
+      '$profileBaseUrl/${Uri.encodeComponent(username)}';
 
   static String get apiBaseUrl {
     if (_apiOverride.isNotEmpty) {

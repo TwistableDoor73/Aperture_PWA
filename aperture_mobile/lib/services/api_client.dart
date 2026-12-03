@@ -33,6 +33,12 @@ class ApiClient {
     return _send(() => http.post(uri, headers: _headers(), body: jsonEncode(body ?? {})));
   }
 
+  Future<dynamic> patch(String path, {Object? body}) async {
+    await refreshToken();
+    final uri = Uri.parse('$baseUrl$path');
+    return _send(() => http.patch(uri, headers: _headers(), body: jsonEncode(body ?? {})));
+  }
+
   Future<dynamic> delete(String path) async {
     await refreshToken();
     final uri = Uri.parse('$baseUrl$path');

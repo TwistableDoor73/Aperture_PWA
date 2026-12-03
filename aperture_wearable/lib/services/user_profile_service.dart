@@ -34,7 +34,7 @@ class MockMobileSyncUserProfileService implements UserProfileService {
       avatarUrl: avatarUrl,
       followers: followers,
       likes: likes,
-      profileUrl: 'https://aperture.app/u/$username',
+      profileUrl: ApiConfig.profileUrlFor(username),
     );
   }
 

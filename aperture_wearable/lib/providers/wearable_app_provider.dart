@@ -17,7 +17,6 @@ class WearableAppProvider extends ChangeNotifier {
   })  : _userProfileService = userProfileService ?? MockMobileSyncUserProfileService(),
         _sensorSimulationService = sensorSimulationService ?? SensorSimulationService(),
         _bleGattService = bleGattService ?? MethodChannelBleGattService() {
-    unawaited(_emulatorBridgeService.start());
     unawaited(_initializeBle());
     _profileSyncSubscription = _emulatorBridgeService.profileStream.listen((profile) {
       _connectedUser = profile;

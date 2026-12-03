@@ -15,8 +15,21 @@ class ApiConfig {
 
   static String get storageBaseUrl {
     if (_storageOverride.isNotEmpty) {
-      return _storageOverride;
+      return _storageOverride.replaceAll(RegExp(r'/+$'), '');
     }
+
+    if (_apiOverride.isNotEmpty) {
+      final uri = Uri.parse(_apiOverride);
+      final pathSegments = uri.pathSegments
+          .where((segment) => segment.isNotEmpty)
+          .toList();
+      if (pathSegments.isNotEmpty && pathSegments.last == 'api') {
+        pathSegments.removeLast();
+      }
+      final basePath = pathSegments.isEmpty ? '' : '/${pathSegments.join('/')}';
+      return uri.replace(path: basePath).toString().replaceAll(RegExp(r'/+$'), '');
+    }
+
     return _localBaseUrl();
   }
 

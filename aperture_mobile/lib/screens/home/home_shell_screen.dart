@@ -5,6 +5,7 @@ import '../../providers/auth_provider.dart';
 import '../../widgets/app_bottom_nav_bar.dart';
 import 'activity_screen.dart';
 import 'feed_screen.dart';
+import 'messages_screen.dart';
 import 'profile_screen.dart';
 import 'search_screen.dart';
 
@@ -25,6 +26,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
     final tabs = [
       const FeedScreen(),
       const SearchScreen(),
+      MessagesScreen(isActive: _index == 2),
       ProfileScreen(username: me?.username),
       const ActivityScreen(),
     ];

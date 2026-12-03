@@ -7,6 +7,7 @@ import 'core/theme/app_theme.dart';
 import 'providers/activity_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/feed_provider.dart';
+import 'providers/message_provider.dart';
 import 'providers/profile_provider.dart';
 import 'providers/search_provider.dart';
 import 'repositories/auth_repository.dart';
@@ -18,6 +19,7 @@ import 'screens/splash_screen.dart';
 import 'services/api_client.dart';
 import 'services/auth_service.dart';
 import 'services/ble_service.dart';
+import 'services/message_service.dart';
 import 'services/post_service.dart';
 import 'services/user_service.dart';
 
@@ -56,7 +58,6 @@ class _ApertureAppState extends State<ApertureApp> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _authProvider.init();
     });
-
   }
 
   @override
@@ -64,15 +65,27 @@ class _ApertureAppState extends State<ApertureApp> {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<AuthProvider>.value(value: _authProvider),
-        ChangeNotifierProvider<FeedProvider>(create: (context) => FeedProvider(PostRepository(PostService(_apiClient)))),
+        ChangeNotifierProvider<FeedProvider>(
+          create: (context) =>
+              FeedProvider(PostRepository(PostService(_apiClient))),
+        ),
         ChangeNotifierProvider<ProfileProvider>(
           create: (context) => ProfileProvider(
             UserRepository(UserService(_apiClient)),
             PostRepository(PostService(_apiClient)),
           ),
         ),
-        ChangeNotifierProvider<SearchProvider>(create: (context) => SearchProvider(UserRepository(UserService(_apiClient)))),
-        ChangeNotifierProvider<ActivityProvider>(create: (context) => ActivityProvider(BleService())),
+        ChangeNotifierProvider<SearchProvider>(
+          create: (context) =>
+              SearchProvider(UserRepository(UserService(_apiClient))),
+        ),
+        Provider<MessageService>(create: (_) => MessageService(_apiClient)),
+        ChangeNotifierProvider<MessageProvider>(
+          create: (context) => MessageProvider(context.read<MessageService>()),
+        ),
+        ChangeNotifierProvider<ActivityProvider>(
+          create: (context) => ActivityProvider(BleService()),
+        ),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -80,7 +93,8 @@ class _ApertureAppState extends State<ApertureApp> {
         theme: AppTheme.dark(),
         home: Consumer<AuthProvider>(
           builder: (context, auth, child) {
-            if (auth.status == AuthStatus.unknown || auth.status == AuthStatus.loading) {
+            if (auth.status == AuthStatus.unknown ||
+                auth.status == AuthStatus.loading) {
               return const SplashScreen();
             }
             if (!auth.isAuthenticated) {

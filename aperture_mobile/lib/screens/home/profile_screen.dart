@@ -5,6 +5,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../utils/media_url.dart';
 import '../../widgets/post_card.dart';
+import 'message_conversation_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
@@ -125,12 +126,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 12),
                 if (!isOwn)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton(
-                      onPressed: provider.toggleFollow,
-                      child: Text(profile.isFollowedByAuthUser ? 'Unfollow' : 'Follow'),
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      OutlinedButton(
+                        onPressed: provider.toggleFollow,
+                        child: Text(profile.isFollowedByAuthUser ? 'Unfollow' : 'Follow'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => MessageConversationScreen(
+                              user: profile,
+                            ),
+                          ),
+                        ),
+                        icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                        label: const Text('Message'),
+                      ),
+                    ],
                   ),
                 const Divider(color: Color(0xFF222B33), height: 20),
                 if (provider.posts.isEmpty)

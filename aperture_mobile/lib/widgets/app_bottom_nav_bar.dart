@@ -26,8 +26,9 @@ class AppBottomNavBar extends StatelessWidget {
           children: [
             _item(Icons.home_rounded, 0),
             _item(Icons.search_rounded, 1),
-            _item(Icons.person_rounded, 2),
-            _item(Icons.sensors_rounded, 3),
+            _item(Icons.chat_bubble_outline_rounded, 2),
+            _item(Icons.person_rounded, 3),
+            _item(Icons.sensors_rounded, 4),
           ],
         ),
       ),

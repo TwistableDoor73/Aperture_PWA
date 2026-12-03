@@ -9,11 +9,13 @@ class WearableProfileScreen extends StatelessWidget {
     super.key,
     required this.user,
     required this.isLoadingUser,
+    required this.onOpenQr,
     required this.onOpenSensors,
   });
 
   final UserProfile user;
   final bool isLoadingUser;
+  final VoidCallback onOpenQr;
   final VoidCallback onOpenSensors;
 
   @override
@@ -113,10 +115,21 @@ class WearableProfileScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              _RoundActionButton(
-                onPressed: onOpenSensors,
-                icon: Icons.photo_camera_outlined,
-                semantic: 'Abrir sensores',
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _RoundActionButton(
+                    onPressed: onOpenQr,
+                    icon: Icons.qr_code_2,
+                    semantic: 'Mostrar QR del perfil',
+                  ),
+                  const SizedBox(width: 10),
+                  _RoundActionButton(
+                    onPressed: onOpenSensors,
+                    icon: Icons.photo_camera_outlined,
+                    semantic: 'Abrir sensores',
+                  ),
+                ],
               ),
             ],
           ),

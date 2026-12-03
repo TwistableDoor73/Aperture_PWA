@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/constants/api_config.dart';
 import '../models/user_profile.dart';
 import '../providers/wearable_app_provider.dart';
 import '../theme/wear_theme.dart';
 import 'wearable_profile_screen.dart';
+import 'wearable_qr_screen.dart';
 import 'wearable_sensors_screen.dart';
 
-enum _WearableView { profile, sensors }
+enum _WearableView { profile, qr, sensors }
 
 class WearableHomeScreen extends StatefulWidget {
   const WearableHomeScreen({super.key});
@@ -28,7 +30,7 @@ class _WearableHomeScreenState extends State<WearableHomeScreen> {
       avatarUrl: '',
       followers: 0,
       likes: 0,
-      profileUrl: 'https://aperture.app/u/unknown',
+      profileUrl: '${ApiConfig.profileBaseUrl}/unknown',
     );
 
     final user = provider.connectedUser ?? fallbackUser;
@@ -39,7 +41,14 @@ class _WearableHomeScreenState extends State<WearableHomeScreen> {
         activeScreen = WearableProfileScreen(
           user: user,
           isLoadingUser: provider.isUserLoading,
-          onOpenSensors: () => setState(() => _activeView = _WearableView.sensors),
+          onOpenQr: () => setState(() => _activeView = _WearableView.qr),
+          onOpenSensors: () =>
+              setState(() => _activeView = _WearableView.sensors),
+        );
+      case _WearableView.qr:
+        activeScreen = WearableQrScreen(
+          user: user,
+          onBack: () => setState(() => _activeView = _WearableView.profile),
         );
       case _WearableView.sensors:
         activeScreen = WearableSensorsScreen(
