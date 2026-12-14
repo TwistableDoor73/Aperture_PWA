@@ -1,12 +1,16 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/user_model.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/user_repository.dart';
 import '../services/api_client.dart';
+import '../services/watch_connectivity_service.dart';
+import '../utils/media_url.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated, loading }
 
@@ -15,6 +19,8 @@ class AuthProvider extends ChangeNotifier {
 
   final AuthRepository _authRepository;
   final UserRepository _userRepository;
+  final WatchConnectivityService _watchConnectivityService =
+      WatchConnectivityService();
 
   AuthStatus _status = AuthStatus.unknown;
   String? _token;
@@ -37,6 +43,7 @@ class AuthProvider extends ChangeNotifier {
     if (_token == null || _token!.isEmpty) {
       _status = AuthStatus.unauthenticated;
       notifyListeners();
+      _syncWatchProfile();
       return;
     }
 
@@ -49,6 +56,7 @@ class AuthProvider extends ChangeNotifier {
 
     _status = AuthStatus.authenticated;
     notifyListeners();
+    _syncWatchProfile();
 
     await refreshMe(silent: true);
   }
@@ -58,7 +66,10 @@ class AuthProvider extends ChangeNotifier {
     _error = null;
 
     try {
-      final response = await _authRepository.login(login: login, password: password);
+      final response = await _authRepository.login(
+        login: login,
+        password: password,
+      );
       _token = response.token;
       _currentUser = response.user;
       _status = AuthStatus.authenticated;
@@ -129,6 +140,7 @@ class AuthProvider extends ChangeNotifier {
     await prefs.remove('auth_token');
     await prefs.remove('auth_user');
     notifyListeners();
+    _syncWatchProfile();
   }
 
   Future<void> _persistSession() async {
@@ -140,6 +152,40 @@ class AuthProvider extends ChangeNotifier {
       await prefs.setString('auth_user', jsonEncode(_currentUser!.toJson()));
     }
     notifyListeners();
+    _syncWatchProfile();
+  }
+
+  void _syncWatchProfile() {
+    unawaited(_sendWatchProfile());
+  }
+
+  Future<void> _sendWatchProfile() async {
+    try {
+      final user = _currentUser;
+      if (user == null) {
+        await _watchConnectivityService.clearProfile();
+        return;
+      }
+
+      final profile = await _userRepository.getUserProfile(user.username);
+      await _watchConnectivityService.updateProfile(
+        fullName: profile.name,
+        username: profile.username,
+        avatarUrl: mediaUrl(profile.avatar),
+        followers: profile.followersCount,
+        posts: profile.postsCount,
+        profileUrl:
+            'https://aperture-taupe.vercel.app/${Uri.encodeComponent(profile.username)}',
+      );
+    } on ApiException catch (error) {
+      debugPrint('Apple Watch profile lookup failed: ${error.message}');
+    } on PlatformException catch (error) {
+      debugPrint(
+        'Apple Watch profile sync failed: ${error.message ?? error.code}',
+      );
+    } on MissingPluginException catch (error) {
+      debugPrint('Apple Watch profile sync is unavailable: ${error.message}');
+    }
   }
 
   void _setBusy(bool value) {

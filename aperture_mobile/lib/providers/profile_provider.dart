@@ -12,6 +12,10 @@ class ProfileProvider extends ChangeNotifier {
   final UserRepository _userRepository;
   final PostRepository _postRepository;
 
+  ProfileProvider createSession() {
+    return ProfileProvider(_userRepository, _postRepository);
+  }
+
   UserModel? _profile;
   List<PostModel> _posts = [];
   bool _loading = false;

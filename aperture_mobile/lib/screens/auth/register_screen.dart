@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
+import '../../utils/email_validation.dart';
 import '../../widgets/aperture_wordmark.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -88,13 +89,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 22),
                 TextFormField(
                   controller: _loginController,
-                  decoration: const InputDecoration(labelText: 'Mobile number or email'),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Required';
-                    }
-                    return null;
-                  },
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(labelText: 'Email'),
+                  validator: validateEmail,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(

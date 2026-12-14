@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 class AppBottomNavBar extends StatelessWidget {
@@ -14,22 +16,43 @@ class AppBottomNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-      child: Container(
-        height: 54,
-        decoration: BoxDecoration(
-          color: const Color(0xFF1C262E).withValues(alpha: 0.88),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF2B3540)),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            _item(Icons.home_rounded, 0),
-            _item(Icons.search_rounded, 1),
-            _item(Icons.chat_bubble_outline_rounded, 2),
-            _item(Icons.person_rounded, 3),
-            _item(Icons.sensors_rounded, 4),
-          ],
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            height: 58,
+            decoration: BoxDecoration(
+              color: const Color(0xCC17212B),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white.withValues(alpha: 0.10),
+                  const Color(0xCC17212B),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.16),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _item(Icons.home_rounded, 0),
+                _item(Icons.search_rounded, 1),
+                _item(Icons.chat_bubble_outline_rounded, 2),
+                _item(Icons.person_rounded, 3),
+                _item(Icons.sensors_rounded, 4),
+              ],
+            ),
+          ),
         ),
       ),
     );

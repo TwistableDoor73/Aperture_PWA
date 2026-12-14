@@ -7,7 +7,7 @@ import '../../utils/media_url.dart';
 import '../../widgets/post_card.dart';
 import 'message_conversation_screen.dart';
 
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
     super.key,
     required this.username,
@@ -18,25 +18,40 @@ class ProfileScreen extends StatefulWidget {
   final bool showBack;
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  Widget build(BuildContext context) {
+    final profileProvider = context.read<ProfileProvider>();
+
+    return ChangeNotifierProvider<ProfileProvider>(
+      key: ValueKey(username),
+      create: (_) {
+        final session = profileProvider.createSession();
+        if (username != null && username!.isNotEmpty) {
+          session.loadProfile(username!);
+        }
+        return session;
+      },
+      child: _ProfileScreenContent(username: username, showBack: showBack),
+    );
+  }
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final username = widget.username;
-      if (username != null && username.isNotEmpty) {
-        context.read<ProfileProvider>().loadProfile(username);
-      }
-    });
-  }
+class _ProfileScreenContent extends StatefulWidget {
+  const _ProfileScreenContent({required this.username, required this.showBack});
+
+  final String? username;
+  final bool showBack;
 
   @override
-  void didUpdateWidget(covariant ProfileScreen oldWidget) {
+  State<_ProfileScreenContent> createState() => _ProfileScreenContentState();
+}
+
+class _ProfileScreenContentState extends State<_ProfileScreenContent> {
+  @override
+  void didUpdateWidget(covariant _ProfileScreenContent oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.username != widget.username && widget.username != null && widget.username!.isNotEmpty) {
+    if (oldWidget.username != widget.username &&
+        widget.username != null &&
+        widget.username!.isNotEmpty) {
       context.read<ProfileProvider>().loadProfile(widget.username!);
     }
   }
